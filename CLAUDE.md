@@ -27,6 +27,7 @@ Then:
 - Fix every real issue the reviewer or testers report, and re-run the agents that cover what you changed, until the review is clean and both suites are green.
 - In your summary to the user, include each agent's result (verdict, pass counts, baselines changed, architecture sections updated).
 - Skip the agents only for changes that touch no code (e.g. README wording), and say you skipped them.
+- When everything is clean, run `.claude/hooks/require-agents.sh --mark-reviewed`. A Stop hook (`.claude/settings.json`) blocks finishing a turn once whenever code under `src/`, `tests/` or the config files differs from the last reviewed state, as a reminder to run the agents.
 
 ## Rules for this codebase
 

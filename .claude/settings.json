@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/require-agents.sh",
+            "timeout": 30,
+            "statusMessage": "Checking whether the review agents need to run"
+          }
+        ]
+      }
+    ]
+  }
+}

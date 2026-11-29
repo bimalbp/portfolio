@@ -9,3 +9,5 @@ next-env.d.ts
 .data-e2e
 test-results
 playwright-report
+.claude/.agents-reviewed
+.claude/settings.local.json
