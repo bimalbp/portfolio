@@ -14,6 +14,15 @@ const LINKS = [
   { href: "/contact", label: "Contact" },
 ];
 
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+}
+
 export function SiteHeader({ name }: { name: string }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -26,6 +35,9 @@ export function SiteHeader({ name }: { name: string }) {
       <div className="container">
         <div className="bar">
           <Link href="/" className="brand">
+            <span className="brand-mark" aria-hidden="true">
+              {initials(name)}
+            </span>
             {name}
           </Link>
           <button

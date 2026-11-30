@@ -20,13 +20,13 @@ test("theme and mode switch, and persist across pages", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Appearance settings" }).click();
   await page.getByRole("button", { name: /Dark/ }).click();
-  await page.getByRole("button", { name: /Terminal/ }).click();
+  await page.getByRole("button", { name: /Citrus/ }).click();
   const html = page.locator("html");
-  await expect(html).toHaveAttribute("data-theme", "terminal");
+  await expect(html).toHaveAttribute("data-theme", "citrus");
   await expect(html).toHaveAttribute("data-mode", "dark");
-  expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toContain("JetBrains");
+  expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toContain("DM Sans");
   await page.goto("/ramblings");
-  await expect(html).toHaveAttribute("data-theme", "terminal");
+  await expect(html).toHaveAttribute("data-theme", "citrus");
   await expect(html).toHaveAttribute("data-mode", "dark");
 });
 

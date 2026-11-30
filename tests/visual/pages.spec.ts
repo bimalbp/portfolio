@@ -6,7 +6,7 @@ import { expect, login, setTheme, test } from "../helpers";
 //   npm run test:visual:update
 // Anything time-dependent (calendar days, copyright year) is masked.
 
-const THEMES = ["cozy", "editorial", "modern", "terminal"] as const;
+const THEMES = ["aurora", "citrus", "lagoon", "noir"] as const;
 
 async function settle(page: Page) {
   await page.evaluate(() => document.fonts.ready);
@@ -20,8 +20,8 @@ async function snap(page: Page, name: string, extraMasks: Locator[] = []) {
   await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true, mask: [...dynamicMasks(page), ...extraMasks] });
 }
 
-test.describe("pages (cozy, light)", () => {
-  test.beforeEach(async ({ page }) => setTheme(page, "cozy", "light"));
+test.describe("pages (aurora, light)", () => {
+  test.beforeEach(async ({ page }) => setTheme(page, "aurora", "light"));
 
   test("home", async ({ page }) => {
     await page.goto("/");

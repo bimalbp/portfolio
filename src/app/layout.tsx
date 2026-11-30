@@ -1,16 +1,37 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Inter, JetBrains_Mono, Nunito, Source_Serif_4, Space_Grotesk } from "next/font/google";
+import {
+  Bricolage_Grotesque,
+  DM_Sans,
+  Geist,
+  Instrument_Serif,
+  Inter,
+  JetBrains_Mono,
+  Manrope,
+  Sora,
+  Unbounded,
+} from "next/font/google";
 import { SiteHeader } from "@/components/SiteHeader";
 import { getSettings } from "@/lib/db";
 import { DEFAULT_THEME, themeBootScript } from "@/lib/themes";
 import "./globals.css";
 
-const nunito = Nunito({ subsets: ["latin"], variable: "--f-nunito", display: "swap" });
-const fraunces = Fraunces({ subsets: ["latin"], variable: "--f-fraunces", display: "swap" });
-const sourceSerif = Source_Serif_4({ subsets: ["latin"], variable: "--f-source-serif", display: "swap" });
-const spaceGrotesk = Space_Grotesk({ subsets: ["latin"], variable: "--f-space-grotesk", display: "swap" });
+// Aurora (the default theme) fonts are preloaded; the others load when picked.
+const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--f-bricolage", display: "swap" });
 const inter = Inter({ subsets: ["latin"], variable: "--f-inter", display: "swap" });
-const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--f-jetbrains", display: "swap" });
+const unbounded = Unbounded({ subsets: ["latin"], variable: "--f-unbounded", display: "swap", preload: false });
+const dmSans = DM_Sans({ subsets: ["latin"], variable: "--f-dm-sans", display: "swap", preload: false });
+const sora = Sora({ subsets: ["latin"], variable: "--f-sora", display: "swap", preload: false });
+const manrope = Manrope({ subsets: ["latin"], variable: "--f-manrope", display: "swap", preload: false });
+const instrument = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--f-instrument",
+  display: "swap",
+  preload: false,
+});
+const geist = Geist({ subsets: ["latin"], variable: "--f-geist", display: "swap", preload: false });
+const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--f-jetbrains", display: "swap", preload: false });
 
 export const dynamic = "force-dynamic";
 
@@ -26,14 +47,14 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fff8f1" },
-    { media: "(prefers-color-scheme: dark)", color: "#1d1714" },
+    { media: "(prefers-color-scheme: light)", color: "#f7f6fe" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0a16" },
   ],
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const settings = await getSettings();
-  const fonts = [nunito, fraunces, sourceSerif, spaceGrotesk, inter, jetbrains].map((f) => f.variable).join(" ");
+  const fonts = [bricolage, inter, unbounded, dmSans, sora, manrope, instrument, geist, jetbrains].map((f) => f.variable).join(" ");
   return (
     <html lang="en" className={fonts} data-theme={DEFAULT_THEME} data-mode="light" suppressHydrationWarning>
       <head>

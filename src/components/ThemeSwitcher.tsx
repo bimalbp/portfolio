@@ -87,8 +87,15 @@ export function ThemeSwitcher() {
                 onClick={() => choose(t.id, mode)}
                 data-preview={t.id}
               >
-                <strong>{t.label}</strong>
-                <span className="muted small">{t.note}</span>
+                <span className="swatch" aria-hidden="true">
+                  {t.swatch.map((c) => (
+                    <i key={c} style={{ background: c }} />
+                  ))}
+                </span>
+                <span className="theme-text">
+                  <strong>{t.label}</strong>
+                  <span className="muted small">{t.note}</span>
+                </span>
               </button>
             ))}
           </div>

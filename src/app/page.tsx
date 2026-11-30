@@ -5,6 +5,18 @@ import { fmtDate } from "@/lib/util";
 
 export const dynamic = "force-dynamic";
 
+/** Last word of the name gets the theme gradient ("Bimal <Paul>"). */
+function HeroName({ name }: { name: string }) {
+  const words = name.trim().split(/\s+/);
+  if (words.length < 2) return <span className="grad-text">{name}</span>;
+  const last = words.pop();
+  return (
+    <>
+      {words.join(" ")} <span className="grad-text">{last}</span>
+    </>
+  );
+}
+
 export default async function Home() {
   const [settings, posts, pics] = await Promise.all([getSettings(), getPosts(), getPics()]);
   return (
@@ -12,10 +24,10 @@ export default async function Home() {
       <section className="hero">
         <div>
           <span className="pill">{settings.location || "Hello there 👋"}</span>
-          <h1 style={{ marginTop: 12 }}>{settings.name}</h1>
-          <p className="muted" style={{ fontSize: "1.2rem", marginTop: 0 }}>
-            {settings.tagline}
-          </p>
+          <h1>
+            <HeroName name={settings.name} />
+          </h1>
+          <p className="hero-tagline">{settings.tagline}</p>
           <div className="prose" dangerouslySetInnerHTML={{ __html: md(settings.intro) }} />
           <div className="row" style={{ marginTop: 20 }}>
             <Link className="btn" href="/hire-me">
@@ -26,7 +38,11 @@ export default async function Home() {
             </Link>
           </div>
         </div>
-        {settings.heroImage && <img className="hero-img" src={settings.heroImage} alt={settings.name} />}
+        {settings.heroImage && (
+          <div className="hero-art">
+            <img className="hero-img" src={settings.heroImage} alt={settings.name} />
+          </div>
+        )}
       </section>
 
       {posts.length > 0 && (
@@ -35,7 +51,7 @@ export default async function Home() {
             <h2>Latest ramblings</h2>
             <Link href="/ramblings">All posts →</Link>
           </div>
-          <div className="post-list">
+          <div className="post-list home-posts">
             {posts.slice(0, 3).map((p) => (
               <Link key={p.id} href={`/ramblings/${p.slug}`} className="card post-card">
                 <h3>{p.title}</h3>
