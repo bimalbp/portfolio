@@ -161,7 +161,7 @@ Owner uploads PDF/DOCX/TXT → `/api/admin/parse-resume` (owner only) → PDF se
 - **Auth:** one owner. Password → scrypt hash compare → HS256 JWT in an httpOnly cookie (7 days). Admin pages are guarded in `admin/(dash)/layout.tsx`; every action and admin API checks again.
 - **Privacy:** `agentNotes` is never sent to the browser (only to Claude). The public slots API never returns booking details.
 - **Abuse limits:** per-IP limits on chat, contact, booking and login (`src/lib/util.ts`); off on the test server via `DISABLE_RATE_LIMIT`.
-- **Themes:** `data-theme` (palette + fonts) and `data-mode` (light/dark) on `<html>`, set before first paint by an inline script; CSS variables in `globals.css`.
+- **Themes:** four themes in `src/lib/themes.ts`: `aurora` (default), `citrus`, `lagoon`, `noir`. `data-theme` (palette + fonts) and `data-mode` (light/dark) on `<html>`, set before first paint by an inline script that falls back to the default if the saved theme id is unknown. CSS variables in `globals.css`, including shared tokens (`--grad`, `--glow-1/2`, `--bw`, `--shadow-hover`, `--head-weight`, `--head-track`, `--surface-solid`). Only the default theme's fonts are preloaded (`next/font` in `layout.tsx`); the rest load when picked.
 - **Backups:** DynamoDB point-in-time recovery (35 days). S3 images are not versioned.
 
 ## 6. Testing
