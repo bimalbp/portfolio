@@ -1,8 +1,8 @@
 export const THEMES = [
-  { id: "aurora", label: "Aurora", note: "Violet glow, bold grotesk", swatch: ["#7c3aed", "#db2777", "#f97316"] },
+  { id: "aurora", label: "Aurora", note: "Violet glow, bold grotesk", swatch: ["#6d28d9", "#be185d", "#c2410c"] },
   { id: "citrus", label: "Citrus", note: "Brutalist, electric lime", swatch: ["#111111", "#d9ff3f", "#ff5c39"] },
-  { id: "lagoon", label: "Lagoon", note: "Glassy teal to blue", swatch: ["#0d9488", "#0891b2", "#2563eb"] },
-  { id: "noir", label: "Noir", note: "Editorial serif, hot red", swatch: ["#0c0c0c", "#f6f4ef", "#e5391c"] },
+  { id: "lagoon", label: "Lagoon", note: "Glassy teal to blue", swatch: ["#0f766e", "#0e7490", "#1d4ed8"] },
+  { id: "noir", label: "Noir", note: "Editorial serif, hot red", swatch: ["#0c0c0c", "#f6f4ef", "#c42d14"] },
 ] as const;
 
 export type ThemeId = (typeof THEMES)[number]["id"];
