@@ -6,6 +6,8 @@ import { defineConfig, devices } from "@playwright/test";
 // Emails are printed to the console (no SES), and the chat is mocked in tests (no API cost).
 
 export const E2E_PASSWORD = "e2e-password";
+/** Signs share links (/r/<token>); exported so tests can mint expired or tampered tokens. */
+export const E2E_LINK_SECRET = "e2e-link-signing-secret-e2e-link-signing-secret";
 const salt = randomBytes(16).toString("hex");
 const hash = `scrypt:${salt}:${scryptSync(E2E_PASSWORD, salt, 64).toString("hex")}`;
 const PORT = 3100;
@@ -42,6 +44,7 @@ export default defineConfig({
       DATA_DIR: ".data-e2e",
       ADMIN_PASSWORD_HASH: hash,
       SESSION_SECRET: "e2e-session-secret-e2e-session-secret",
+      LINK_SIGNING_SECRET: E2E_LINK_SECRET,
       ANTHROPIC_API_KEY: "sk-ant-e2e-placeholder-never-called",
       DISABLE_RATE_LIMIT: "1",
       TZ: "UTC",

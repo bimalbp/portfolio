@@ -7,7 +7,8 @@ import { isValidZone } from "@/lib/availability";
 import { db, getPosts } from "@/lib/db";
 import { LOCK_MINUTES } from "@/lib/db/types";
 import { deleteUpload } from "@/lib/storage";
-import type { Availability, Booking, Post, Resume, SiteSettings, Weekday } from "@/lib/types";
+import { DEFAULT_LINK_DAYS } from "@/lib/links";
+import type { Availability, Booking, KbEntry, LinkTier, Post, Resume, ShareLink, SiteSettings, Visibility, Weekday } from "@/lib/types";
 import { clientIp, rateLimit, slugify } from "@/lib/util";
 import { headers } from "next/headers";
 
@@ -221,4 +222,72 @@ export async function cancelBooking(form: FormData) {
   const b = list.find((x) => x.id === id);
   if (b) await db.deleteBooking(b);
   refreshAll();
+}
+
+// ---------- Knowledge base (recruiter agent on /view) ----------
+
+const VISIBILITIES: Visibility[] = ["public", "trusted", "private"];
+
+export async function saveKbEntry(_prev: ActionState, form: FormData): Promise<ActionState> {
+  await requireOwner();
+  const topic = str(form, "topic").slice(0, 200);
+  const body = str(form, "body");
+  const visibility = str(form, "visibility") as Visibility;
+  if (!topic) return { error: "Topic is required." };
+  if (!body) return { error: "Write the answer." };
+  if (body.length > 20_000) return { error: "Keep an entry under 20,000 characters; split it into several." };
+  if (!VISIBILITIES.includes(visibility)) return { error: "Pick who can see this entry." };
+  const id = str(form, "id") || crypto.randomUUID();
+  const existing = (await db.listKb()).find((e) => e.id === id);
+  if (str(form, "id") && !existing) return { error: "That entry no longer exists." };
+  const now = new Date().toISOString();
+  const entry: KbEntry = {
+    id,
+    topic,
+    role: str(form, "role").slice(0, 200),
+    body,
+    visibility,
+    createdAt: existing?.createdAt ?? now,
+    updatedAt: now,
+  };
+  await db.putKb(entry);
+  revalidatePath("/admin/knowledge");
+  return { ok: true, message: existing ? "Entry saved." : "Entry added." };
+}
+
+export async function deleteKbEntry(form: FormData) {
+  await requireOwner();
+  await db.deleteKb(str(form, "id"));
+  revalidatePath("/admin/knowledge");
+}
+
+// ---------- Share links ----------
+
+export async function createLink(_prev: ActionState, form: FormData): Promise<ActionState> {
+  await requireOwner();
+  const label = str(form, "label").slice(0, 100);
+  const tier = str(form, "tier") as LinkTier;
+  const rawDays = str(form, "days");
+  const days = rawDays === "" ? DEFAULT_LINK_DAYS : Number(rawDays);
+  if (!label) return { error: "Say who the link is for." };
+  if (tier !== "public" && tier !== "trusted") return { error: "Pick a tier." };
+  if (!Number.isInteger(days) || days < 1 || days > 90) return { error: "Expiry must be 1 to 90 days." };
+  const now = new Date();
+  const link: ShareLink = {
+    id: crypto.randomUUID(),
+    label,
+    tier,
+    expiresAt: new Date(now.getTime() + days * 86_400_000).toISOString(),
+    createdAt: now.toISOString(),
+    openCount: 0,
+  };
+  await db.putLink(link);
+  revalidatePath("/admin/links");
+  return { ok: true, message: "Link created. Copy it from the list below." };
+}
+
+export async function revokeLink(form: FormData) {
+  await requireOwner();
+  await db.revokeLink(str(form, "id"), new Date().toISOString());
+  revalidatePath("/admin/links");
 }
