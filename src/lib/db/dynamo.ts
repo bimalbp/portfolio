@@ -6,8 +6,9 @@ import {
   PutCommand,
   QueryCommand,
   TransactWriteCommand,
+  UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
-import type { Booking, Pic, Post } from "../types";
+import type { Booking, KbEntry, LinkChatLog, Pic, Post, ShareLink } from "../types";
 import { type Database, SlotTakenError, lockKeys, overlaps } from "./types";
 
 // Single-table layout (pk / sk):
@@ -16,23 +17,32 @@ import { type Database, SlotTakenError, lockKeys, overlaps } from "./types";
 //   PIC      / <id>
 //   BOOKING  / <startISO>#<id>
 //   SLOT     / <15-minute ISO start>   (lock rows that make visitor bookings atomic)
+//   KB       / <id>                      (knowledge-base entries for the recruiter agent)
+//   LINK     / <id>                      (signed share links to /view)
+//   CHATLOG  / <linkId>#<atISO>#<id>     (questions asked through a link)
 
 const TableName = process.env.TABLE_NAME!;
 const client = DynamoDBDocumentClient.from(new DynamoDBClient({}), {
   marshallOptions: { removeUndefinedValues: true },
 });
 
-async function queryAll<T>(pk: string, range?: { from: string; to: string }): Promise<T[]> {
+async function queryAll<T>(pk: string, range?: { from: string; to: string } | { prefix: string }): Promise<T[]> {
   const items: T[] = [];
   let ExclusiveStartKey: Record<string, unknown> | undefined;
   do {
     const res = await client.send(
       new QueryCommand({
         TableName,
-        KeyConditionExpression: range ? "pk = :pk AND sk BETWEEN :from AND :to" : "pk = :pk",
-        ExpressionAttributeValues: range
-          ? { ":pk": pk, ":from": range.from, ":to": range.to }
-          : { ":pk": pk },
+        KeyConditionExpression: !range
+          ? "pk = :pk"
+          : "prefix" in range
+            ? "pk = :pk AND begins_with(sk, :prefix)"
+            : "pk = :pk AND sk BETWEEN :from AND :to",
+        ExpressionAttributeValues: !range
+          ? { ":pk": pk }
+          : "prefix" in range
+            ? { ":pk": pk, ":prefix": range.prefix }
+            : { ":pk": pk, ":from": range.from, ":to": range.to },
         ExclusiveStartKey,
       }),
     );
@@ -119,4 +129,61 @@ export const dynamoDb: Database = {
     ];
     await client.send(new TransactWriteCommand({ TransactItems: deletes }));
   },
+  listKb: () => queryAll<KbEntry>("KB"),
+  async putKb(entry) {
+    await client.send(new PutCommand({ TableName, Item: { pk: "KB", sk: entry.id, ...entry } }));
+  },
+  async deleteKb(id) {
+    await client.send(new DeleteCommand({ TableName, Key: { pk: "KB", sk: id } }));
+  },
+
+  listLinks: () => queryAll<ShareLink>("LINK"),
+  async getLink(id) {
+    const res = await client.send(new GetCommand({ TableName, Key: { pk: "LINK", sk: id } }));
+    if (!res.Item) return null;
+    const { pk: _pk, sk: _sk, ...link } = res.Item;
+    return link as ShareLink;
+  },
+  async putLink(link) {
+    await client.send(new PutCommand({ TableName, Item: { pk: "LINK", sk: link.id, ...link } }));
+  },
+  async recordLinkOpen(id, atISO) {
+    try {
+      await client.send(
+        new UpdateCommand({
+          TableName,
+          Key: { pk: "LINK", sk: id },
+          UpdateExpression:
+            "SET openCount = if_not_exists(openCount, :zero) + :one, lastOpenedAt = :at, firstOpenedAt = if_not_exists(firstOpenedAt, :at)",
+          ConditionExpression: "attribute_exists(pk)",
+          ExpressionAttributeValues: { ":zero": 0, ":one": 1, ":at": atISO },
+        }),
+      );
+    } catch (err) {
+      if ((err as { name?: string }).name !== "ConditionalCheckFailedException") throw err;
+    }
+  },
+
+  async revokeLink(id, atISO) {
+    try {
+      await client.send(
+        new UpdateCommand({
+          TableName,
+          Key: { pk: "LINK", sk: id },
+          UpdateExpression: "SET revokedAt = if_not_exists(revokedAt, :at)",
+          ConditionExpression: "attribute_exists(pk)",
+          ExpressionAttributeValues: { ":at": atISO },
+        }),
+      );
+    } catch (err) {
+      if ((err as { name?: string }).name !== "ConditionalCheckFailedException") throw err;
+    }
+  },
+
+  async addChatLog(log) {
+    await client.send(
+      new PutCommand({ TableName, Item: { pk: "CHATLOG", sk: `${log.linkId}#${log.at}#${log.id}`, ...log } }),
+    );
+  },
+  listChatLogs: (linkId) => queryAll<LinkChatLog>("CHATLOG", { prefix: `${linkId}#` }),
 };

@@ -1,4 +1,4 @@
-import type { Booking, Pic, Post } from "../types";
+import type { Booking, KbEntry, LinkChatLog, Pic, Post, ShareLink } from "../types";
 
 export class SlotTakenError extends Error {
   constructor() {
@@ -29,6 +29,22 @@ export interface Database {
    */
   createBooking(booking: Booking, exclusive: boolean): Promise<void>;
   deleteBooking(booking: Booking): Promise<void>;
+
+  listKb(): Promise<KbEntry[]>;
+  putKb(entry: KbEntry): Promise<void>;
+  deleteKb(id: string): Promise<void>;
+
+  listLinks(): Promise<ShareLink[]>;
+  getLink(id: string): Promise<ShareLink | null>;
+  putLink(link: ShareLink): Promise<void>;
+  /** Bumps openCount and lastOpenedAt (and sets firstOpenedAt once). No-op if the link is gone. */
+  recordLinkOpen(id: string, atISO: string): Promise<void>;
+  /** Sets revokedAt (keeps the first value). Touches no other field, so it can't undo a concurrent open. */
+  revokeLink(id: string, atISO: string): Promise<void>;
+
+  addChatLog(log: LinkChatLog): Promise<void>;
+  /** Questions asked through one link, oldest first. */
+  listChatLogs(linkId: string): Promise<LinkChatLog[]>;
 }
 
 /** Lock grain for preventing double-booking. Booking starts/ends are aligned to this. */

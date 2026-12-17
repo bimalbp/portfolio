@@ -1370,3 +1370,20 @@ label > select {
   margin-top: 4px;
   font-weight: 400;
 }
+
+/* Admin: knowledge entries and share links */
+.kb-entry,
+.link-item {
+  border: var(--bw) solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.kb-entry > summary {
+  cursor: pointer;
+}
+.kb-entry[open] > summary {
+  margin-bottom: 12px;
+}
+.link-item .pill {
+  text-transform: capitalize;
+}

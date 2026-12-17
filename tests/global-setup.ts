@@ -43,6 +43,10 @@ export function solidPng(w: number, h: number, [r, g, b]: [number, number, numbe
 
 const T = "2026-01-15T12:00:00.000Z";
 
+/** Seeded share links (see tests/helpers.ts `linkToken` to mint their /r/<token>). */
+export const SEEDED_LINK = { id: "link-seeded", tier: "public", expiresAt: "2099-01-01T00:00:00.000Z" } as const;
+export const EXPIRED_LINK = { id: "link-expired", tier: "public", expiresAt: "2026-01-01T00:00:00.000Z" } as const;
+
 export default async function globalSetup() {
   seed();
 }
@@ -98,6 +102,20 @@ export function seed() {
       createdAt: new Date(Date.parse(T) - i * 60_000).toISOString(),
     })),
     bookings: [],
+    // Gated resume view (/r/<token> -> /view). Entry bodies use marker strings so tests
+    // can assert they never appear in page HTML.
+    kb: [
+      { id: "kb-public", topic: "Work authorization", role: "", body: "KB-PUBLIC-BODY: authorized to work in the US.", visibility: "public", createdAt: T, updatedAt: T },
+      { id: "kb-trusted", topic: "Compensation", role: "Senior Engineer · Acme", body: "KB-TRUSTED-BODY: expects a competitive offer.", visibility: "trusted", createdAt: T, updatedAt: T },
+      { id: "kb-private", topic: "Note to self", role: "", body: "KB-PRIVATE-BODY: never share.", visibility: "private", createdAt: T, updatedAt: T },
+    ],
+    links: [
+      { id: SEEDED_LINK.id, label: "Seeded recruiter", tier: SEEDED_LINK.tier, expiresAt: SEEDED_LINK.expiresAt, createdAt: T, openCount: 0 },
+      { id: EXPIRED_LINK.id, label: "Old recruiter", tier: EXPIRED_LINK.tier, expiresAt: EXPIRED_LINK.expiresAt, createdAt: T, openCount: 2 },
+    ],
+    chatLogs: [
+      { id: "log-1", linkId: SEEDED_LINK.id, at: T, question: "Seeded question about Go?", answer: "Seeded answer: yes, Go is listed." },
+    ],
   };
   fs.writeFileSync(path.join(DATA_DIR, "db.json"), JSON.stringify(db, null, 2));
 }

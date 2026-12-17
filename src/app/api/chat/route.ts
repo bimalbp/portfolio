@@ -1,31 +1,16 @@
-import Anthropic from "@anthropic-ai/sdk";
+import { parseMessages, streamAnswer } from "@/lib/claude";
 import { getResume, getSettings } from "@/lib/db";
 import { clientIp, rateLimit } from "@/lib/util";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const client = new Anthropic();
-const MAX_TURNS = 20;
-const MAX_CHARS = 1500;
-const ERROR_MARKER = "\u0000ERR:";
-
-type ChatMessage = { role: "user" | "assistant"; content: string };
-
 export async function POST(req: Request) {
   if (!rateLimit(`chat:${clientIp(req)}`, 40, 60 * 60_000)) {
     return new Response("You've asked a lot of questions! Please try again in a bit, or use the contact page.", { status: 429 });
   }
-  const body = (await req.json().catch(() => null)) as { messages?: ChatMessage[] } | null;
-  const messages = (body?.messages ?? [])
-    .filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
-    .slice(-MAX_TURNS)
-    .map((m) => ({ role: m.role, content: m.content.slice(0, MAX_CHARS) }));
-  if (messages.length === 0 || messages[messages.length - 1].role !== "user") {
-    return new Response("Ask a question about the resume.", { status: 400 });
-  }
-  // The API needs the conversation to start with a user turn.
-  while (messages.length && messages[0].role !== "user") messages.shift();
+  const messages = parseMessages(await req.json().catch(() => null));
+  if (!messages) return new Response("Ask a question about the resume.", { status: 400 });
 
   const [resume, settings] = await Promise.all([getResume(), getSettings()]);
   const { agentNotes, ...publicResume } = resume;
@@ -53,45 +38,10 @@ Contact page: /contact. Booking page: /book. Site owner: ${settings.name}.
 
 Reminder: if <owner_notes> does not state ${firstName}'s pronouns, write "${firstName}" or "${firstName}'s" every time and never "he", "his", "him", "she" or "her".`;
 
-  const encoder = new TextEncoder();
-  const stream = new ReadableStream<Uint8Array>({
-    async start(controller) {
-      try {
-        const s = client.beta.messages.stream({
-          model: "claude-opus-5-5",
-          max_tokens: 4000,
-          output_config: { effort: "low" },
-          betas: ["server-side-fallback-2026-07-01"],
-          fallbacks: "default",
-          system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
-          messages,
-        });
-        s.on("text", (t) => controller.enqueue(encoder.encode(t)));
-        const final = await s.finalMessage();
-        if (final.stop_reason === "refusal") {
-          controller.enqueue(encoder.encode("\n\nSorry, I can't help with that one. Try the Contact page instead."));
-        }
-      } catch (err) {
-        console.error("chat failed", err);
-        const notConfigured =
-          err instanceof Anthropic.AuthenticationError ||
-          (err instanceof Anthropic.AnthropicError && /authentication method/i.test(err.message));
-        const msg = notConfigured
-          ? "The assistant isn't configured yet (missing API key)."
-          : err instanceof Anthropic.RateLimitError
-            ? "The assistant is busy right now. Please try again in a minute."
-            : err instanceof Anthropic.BadRequestError && /credit balance/i.test(err.message)
-              ? "The assistant is unavailable right now. Please use the Contact page and I'll answer directly."
-              : "Sorry, something went wrong. Please try again.";
-        // ERROR_MARKER tells the client this reply is an error, so it's left out of history and exports.
-        controller.enqueue(encoder.encode(ERROR_MARKER + msg));
-      } finally {
-        controller.close();
-      }
-    },
-  });
-
-  return new Response(stream, {
-    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+  return streamAnswer({
+    system,
+    messages,
+    refusalText: "Sorry, I can't help with that one. Try the Contact page instead.",
+    unavailableText: "The assistant is unavailable right now. Please use the Contact page and I'll answer directly.",
   });
 }

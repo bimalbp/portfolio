@@ -81,3 +81,50 @@ export type Booking = {
 
 /** What the public sees for a taken slot: nothing but the time. */
 export type BusyRange = { start: string; end: string };
+
+/**
+ * Who may see a knowledge-base entry through the gated resume view (/view).
+ * public: any valid link. trusted: only links issued at the trusted tier.
+ * private: notes to self; never sent to the model.
+ */
+export type Visibility = "public" | "trusted" | "private";
+export type LinkTier = "public" | "trusted";
+
+/** One fact or answer the recruiter agent may use. Written and approved by the owner. */
+export type KbEntry = {
+  id: string;
+  topic: string;
+  /** Optional role this entry is about, e.g. "Senior Engineer · Acme". Empty = general. */
+  role: string;
+  /** Markdown. */
+  body: string;
+  visibility: Visibility;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** A signed, expiring link to /view that the owner sends to one recruiter or company. */
+export type ShareLink = {
+  id: string;
+  /** Who it was sent to, e.g. "Jane at Initech". Owner only. */
+  label: string;
+  tier: LinkTier;
+  /** ISO UTC */
+  expiresAt: string;
+  /** ISO UTC; set when the owner revokes the link. */
+  revokedAt?: string;
+  createdAt: string;
+  firstOpenedAt?: string;
+  lastOpenedAt?: string;
+  openCount: number;
+};
+
+/** One question asked through a share link, with the answer given. Owner only. */
+export type LinkChatLog = {
+  id: string;
+  linkId: string;
+  /** ISO UTC */
+  at: string;
+  question: string;
+  answer: string;
+};
