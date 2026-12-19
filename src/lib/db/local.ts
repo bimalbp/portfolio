@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { Booking, Pic, Post } from "../types";
+import type { Booking, KbEntry, LinkChatLog, Pic, Post, ShareLink } from "../types";
 import { type Database, type DocKey, SlotTakenError, overlaps } from "./types";
 
 // Development driver: one JSON file under .data/. Not for production use.
@@ -10,6 +10,9 @@ type Shape = {
   posts: Post[];
   pics: Pic[];
   bookings: Booking[];
+  kb?: KbEntry[];
+  links?: ShareLink[];
+  chatLogs?: LinkChatLog[];
 };
 
 const file = path.join(process.cwd(), process.env.DATA_DIR ?? ".data", "db.json");
@@ -93,5 +96,56 @@ export const localDb: Database = {
     mutate((d) => {
       d.bookings = d.bookings.filter((b) => b.id !== booking.id);
     });
+  },
+
+  async listKb() {
+    return load().kb ?? [];
+  },
+  async putKb(entry) {
+    mutate((d) => {
+      d.kb = [...(d.kb ?? []).filter((e) => e.id !== entry.id), entry];
+    });
+  },
+  async deleteKb(id) {
+    mutate((d) => {
+      d.kb = (d.kb ?? []).filter((e) => e.id !== id);
+    });
+  },
+
+  async listLinks() {
+    return load().links ?? [];
+  },
+  async getLink(id) {
+    return (load().links ?? []).find((l) => l.id === id) ?? null;
+  },
+  async putLink(link) {
+    mutate((d) => {
+      d.links = [...(d.links ?? []).filter((l) => l.id !== link.id), link];
+    });
+  },
+  async recordLinkOpen(id, atISO) {
+    mutate((d) => {
+      const l = (d.links ?? []).find((x) => x.id === id);
+      if (!l) return;
+      l.openCount = (l.openCount ?? 0) + 1;
+      l.firstOpenedAt ??= atISO;
+      l.lastOpenedAt = atISO;
+    });
+  },
+
+  async revokeLink(id, atISO) {
+    mutate((d) => {
+      const l = (d.links ?? []).find((x) => x.id === id);
+      if (l) l.revokedAt ??= atISO;
+    });
+  },
+
+  async addChatLog(log) {
+    mutate((d) => {
+      d.chatLogs = [...(d.chatLogs ?? []), log];
+    });
+  },
+  async listChatLogs(linkId) {
+    return (load().chatLogs ?? []).filter((c) => c.linkId === linkId).sort((a, b) => a.at.localeCompare(b.at));
   },
 };

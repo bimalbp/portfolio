@@ -17,27 +17,42 @@ export function answeredPairs(msgs: ChatMsg[]) {
   return pairs;
 }
 
-export function loadChat(): ChatMsg[] {
+export function loadChat(key = CHAT_STORAGE_KEY): ChatMsg[] {
   try {
-    return JSON.parse(sessionStorage.getItem(CHAT_STORAGE_KEY) ?? "[]") as ChatMsg[];
+    return JSON.parse(sessionStorage.getItem(key) ?? "[]") as ChatMsg[];
   } catch {
     return [];
   }
 }
 
-export function ResumeChat({ firstName }: { firstName: string }) {
+export function ResumeChat({
+  firstName,
+  endpoint = "/api/chat",
+  storageKey = CHAT_STORAGE_KEY,
+  subtitle = "An AI assistant (Claude) that answers from my resume",
+  notice,
+  showExport = true,
+}: {
+  firstName: string;
+  endpoint?: string;
+  storageKey?: string;
+  subtitle?: string;
+  /** Extra line under the intro, e.g. that questions are logged. */
+  notice?: string;
+  showExport?: boolean;
+}) {
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => setMessages(loadChat()), []);
+  useEffect(() => setMessages(loadChat(storageKey)), [storageKey]);
   useEffect(() => {
     try {
-      sessionStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(messages));
+      sessionStorage.setItem(storageKey, JSON.stringify(messages));
     } catch {}
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
-  }, [messages]);
+  }, [messages, storageKey]);
 
   async function ask(question: string) {
     const q = question.trim();
@@ -53,7 +68,7 @@ export function ResumeChat({ firstName }: { firstName: string }) {
         { role: "user", content: p.q },
         { role: "assistant", content: p.a },
       ]), { role: "user", content: q }];
-      const res = await fetch("/api/chat", {
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: sendable }),
@@ -83,14 +98,14 @@ export function ResumeChat({ firstName }: { firstName: string }) {
     `Tell me about ${firstName}'s most recent role.`,
     `Is ${firstName} open to remote work?`,
   ];
-  const answered = answeredPairs(messages).length > 0 && !busy;
+  const answered = showExport && answeredPairs(messages).length > 0 && !busy;
 
   return (
     <div className="card chat">
       <div className="chat-head row">
         <div>
           <strong>Ask about my resume</strong>
-          <div className="small muted">An AI assistant (Claude) that answers from my resume</div>
+          <div className="small muted">{subtitle}</div>
         </div>
         <span className="spacer" />
         {messages.length > 0 && (
@@ -103,8 +118,15 @@ export function ResumeChat({ firstName }: { firstName: string }) {
         {messages.length === 0 ? (
           <div className="stack">
             <p className="muted small" style={{ margin: 0 }}>
-              Have a question the resume doesn&apos;t answer? Ask here. When you&apos;re done, export the resume with these answers included.
+              {showExport
+                ? "Have a question the resume doesn't answer? Ask here. When you're done, export the resume with these answers included."
+                : "Have a question the resume doesn't answer? Ask here."}
             </p>
+            {notice && (
+              <p className="muted small" style={{ margin: 0 }}>
+                {notice}
+              </p>
+            )}
             <div className="suggestions">
               {suggestions.map((s) => (
                 <button key={s} onClick={() => ask(s)}>

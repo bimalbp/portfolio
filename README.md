@@ -10,7 +10,8 @@ Next.js 16 site with a built-in CMS (`/admin`), deployed to AWS with SST.
 | `/pics` | Photo gallery |
 | `/book` | Calendar: visitors see open/blocked slots and book one; when you're signed in you see who booked what |
 | `/contact` | Form that emails bimal.paul@gmail.com |
-| `/admin` | Sign in to edit everything above, upload images, set availability, block time, cancel bookings |
+| `/r/<token>` → `/view` | Private resume page, reachable only through a signed, expiring share link you create in **Admin → Links**. Its Claude assistant answers only from your resume and the **Admin → Knowledge** entries that link's tier may see. Never indexed. |
+| `/admin` | Sign in to edit everything above, upload images, set availability, block time, cancel bookings, manage knowledge entries and share links |
 
 Light/dark/auto mode and 4 themes (each with its own fonts) are in the ◐ menu.
 All content lives in the database, so editing never needs a redeploy.
@@ -25,6 +26,8 @@ npm run dev
 Locally, data goes to `.data/db.json`, uploads to `.data/uploads/`, and emails are printed in the terminal.
 The admin password is `admin` until you set `ADMIN_PASSWORD_HASH`.
 For the chat, put `ANTHROPIC_API_KEY=...` in `.env.local`.
+Share links are signed with `LINK_SIGNING_SECRET` (a dev-only key is used locally when it's unset).
+Changing that secret revokes every link at once.
 
 ## Tests
 
@@ -47,6 +50,7 @@ You need an AWS account with credentials configured (`aws configure` or SSO).
    npx sst secret set AnthropicApiKey sk-ant-... --stage production
    npx sst secret set AdminPasswordHash "$(npm run -s hash-password -- 'choose-a-password')" --stage production
    npx sst secret set SessionSecret "$(openssl rand -hex 32)" --stage production
+   npx sst secret set LinkSigningSecret "$(openssl rand -hex 32)" --stage production
    ```
 3. **Deploy**: `npm run deploy`
 4. **Email (SES)**: new SES accounts are in the *sandbox*: mail can only go to verified addresses.

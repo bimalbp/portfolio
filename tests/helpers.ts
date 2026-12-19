@@ -1,5 +1,6 @@
+import { createHmac } from "node:crypto";
 import { type Page, test as base, expect } from "@playwright/test";
-import { E2E_PASSWORD } from "../playwright.config";
+import { E2E_LINK_SECRET, E2E_PASSWORD } from "../playwright.config";
 import { seed } from "./global-setup";
 
 /** Use this `test` everywhere: it resets the seeded data before each test. */
@@ -37,4 +38,13 @@ export async function setTheme(page: Page, theme: string, mode: "light" | "dark"
     },
     [theme, mode],
   );
+}
+
+/**
+ * Mints a share-link token the way src/lib/links.ts does (HMAC over {l, t, e}), signed with
+ * the e2e secret. Lets tests build tokens for seeded links, including expired ones.
+ */
+export function linkToken(link: { id: string; tier: string; expiresAt: string }, secret = E2E_LINK_SECRET) {
+  const payload = Buffer.from(JSON.stringify({ l: link.id, t: link.tier, e: Math.floor(Date.parse(link.expiresAt) / 1000) })).toString("base64url");
+  return `${payload}.${createHmac("sha256", secret).update(payload).digest("base64url")}`;
 }
